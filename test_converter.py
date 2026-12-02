@@ -63,8 +63,8 @@ class GameFiles(unittest.TestCase):
         self.game = self.base / "demo"
         script = self.game / "script"
         script.mkdir(parents=True)
-        (self.game / "gameconfig.txt").write_text("scripttype,mo2\nstartscript,S\n")
-        (script / "S.txt").write_text("#RSET F11,2\n#if F11=2,goto YES\n#label YES\n测试对白。")
+        (self.game / "gameconfig.txt").write_text("scripttype,mo2\nstartscript,S\n", encoding="utf-8")
+        (script / "S.txt").write_text("#RSET F11,2\n#if F11=2,goto YES\n#label YES\n测试对白。", encoding="utf-8")
         (script / "music_list.txt").write_bytes(b"A,B\r\n")
 
     def test_directory_and_wrapped_zip(self):
@@ -107,7 +107,7 @@ class GameFiles(unittest.TestCase):
         self.assertEqual(patch["script/S.txt"].decode("utf-8-sig"), "#wait 1000\n")
 
     def test_no_patch_on_bad_targets(self):
-        (self.game / "script/S.txt").write_text("#goto ABSENT\n#change Missing")
+        (self.game / "script/S.txt").write_text("#goto ABSENT\n#change Missing", encoding="utf-8")
         patch = self.base / "bad.zip"
         report = run(self.game, self.base / "issues.json", patch)
         self.assertEqual(len(report["issues"]), 2)
@@ -118,7 +118,7 @@ class GameFiles(unittest.TestCase):
             run(self.game, self.game / "report.json")
 
     def test_reject_standard_game(self):
-        (self.game / "gameconfig.txt").write_text("scripttype,pymo")
+        (self.game / "gameconfig.txt").write_text("scripttype,pymo", encoding="utf-8")
         with self.assertRaises(ValueError):
             analyze(self.game)
 
