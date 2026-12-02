@@ -17,6 +17,9 @@ from soundbank import SoundBank
 TABLES = {"title_list.txt", "music_list.txt", "song_titles.txt", "album_list.txt", "omake_list.txt"}
 
 
+VERSION = "0.1.0"
+
+
 class ArchivePassword(ValueError):
     """The source ZIP requires a password or rejected the supplied one."""
 
@@ -132,7 +135,7 @@ def analyze(source, password=None):
     digest = sha256()
     for path, data in sorted([("gameconfig.txt", config)] + [("script/" + n, d) for n, d in files.items()]):
         digest.update(path.encode("utf-8") + b"\0" + sha256(data).digest())
-    report = dict(tool="PyMO Legacy Converter", version="0.1-dev", title=settings.get("gametitle", ""),
+    report = dict(tool="PyMO Legacy Converter", version=VERSION, title=settings.get("gametitle", ""),
                   platform=settings.get("platform", ""), dialect=mode, startscript=start,
                   script_files=len(scripts), script_set_sha256=digest.hexdigest(),
                   command_counts=dict(sorted(total.items())), issues=issues,

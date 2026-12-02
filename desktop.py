@@ -9,13 +9,13 @@ import tkinter as tk
 from tkinter import filedialog, simpledialog, ttk
 from tkinter import font as tkfont
 
-from legacy_converter import ArchivePassword, run
+from legacy_converter import ArchivePassword, VERSION, run
 
 
 class ConverterWindow:
     def __init__(self, root):
         self.root = root
-        root.title("PyMO Legacy Converter")
+        root.title(f"PyMO Legacy Converter {VERSION}")
         root.geometry("780x510")
         root.minsize(660, 455)
         self.source = tk.StringVar()
@@ -187,7 +187,21 @@ class ConverterWindow:
 
 def main():
     root = tk.Tk()
-    ConverterWindow(root)
+    gui = ConverterWindow(root)
+    if len(sys.argv) == 4 and sys.argv[1] == "--test-export":
+        import time
+        source, destination = map(Path, sys.argv[2:])
+        gui.select(str(source.resolve()))
+        gui.output.set(str(destination.resolve()))
+        gui.convert_button.invoke()
+        deadline = time.monotonic() + 60
+        while gui.busy and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.02)
+        root.destroy()
+        if gui.busy or not gui.last_folder or not (gui.last_folder / "PyMO补丁.zip").is_file():
+            raise SystemExit(1)
+        return
     root.mainloop()
 
 

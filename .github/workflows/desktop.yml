@@ -1,7 +1,14 @@
-name: Build desktop test packages
-on: workflow_dispatch
+name: Desktop release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['releases/*.md']
 permissions:
   contents: read
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
 jobs:
   package:
     strategy:
@@ -10,11 +17,17 @@ jobs:
         include:
           - os: windows-2022
             name: Windows-x64
+            arch: AMD64
           - os: macos-15
             name: macOS-arm64
+            arch: arm64
           - os: ubuntu-22.04
             name: Linux-x64
+            arch: x86_64
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,25 +35,65 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest -v
       - run: python -m pip install pyinstaller==6.16.0
-      - run: python -m PyInstaller --clean --noconfirm --windowed --onedir --name PyMO-Legacy-Converter desktop.py
-      - name: Exercise the graphical worker
-        shell: bash
+      - name: Build, archive and test the shipped binary
+        env:
+          PLATFORM: ${{ matrix.name }}
+          ARCH: ${{ matrix.arch }}
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            xvfb-run -a python test_desktop_gui.py
-          else
-            python test_desktop_gui.py
-          fi
-      - name: Archive application
-        shell: bash
-        run: |
+          set -euo pipefail
+          python -c "import os, platform; assert platform.machine().lower() == os.environ['ARCH'].lower(), platform.machine()"
+          version=$(python -c 'from legacy_converter import VERSION; print(VERSION)')
+          test -f "releases/v$version.md"
+          app=PyMO-Legacy-Converter
+          archive="$app-v$version-$PLATFORM"
+          mkdir verify deliver
+          python -m PyInstaller --clean --noconfirm --windowed --onedir --name "$app" desktop.py
           case "$RUNNER_OS" in
-            macOS) ditto -c -k --keepParent "dist/PyMO-Legacy-Converter.app" "${{ matrix.name }}.zip" ;;
-            Linux) tar -C dist -czf "${{ matrix.name }}.tar.gz" PyMO-Legacy-Converter ;;
-            Windows) python -m zipfile -c "${{ matrix.name }}.zip" dist/PyMO-Legacy-Converter ;;
+            macOS)
+              ditto -c -k --keepParent "dist/$app.app" "deliver/$archive.zip"
+              ditto -x -k "deliver/$archive.zip" verify
+              codesign --verify --deep --strict "verify/$app.app"
+              python tools/verify_desktop_build.py "verify/$app.app/Contents/MacOS/$app" ;;
+            Linux)
+              tar -C dist -czf "deliver/$archive.tar.gz" "$app"
+              tar -C verify -xzf "deliver/$archive.tar.gz"
+              xvfb-run -a python tools/verify_desktop_build.py "verify/$app/$app" ;;
+            Windows)
+              python -m zipfile -c "deliver/$archive.zip" "dist/$app"
+              python -m zipfile -e "deliver/$archive.zip" verify
+              python tools/verify_desktop_build.py "verify/$app/$app.exe" ;;
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: PyMO-Legacy-Converter-${{ matrix.name }}
-          path: ${{ matrix.name }}.*
+          name: ${{ matrix.name }}
+          path: deliver/*
           if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: deliver
+          merge-multiple: true
+      - name: Publish all verified packages together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'from legacy_converter import VERSION; print(VERSION)')
+          tag="v$version"
+          cd deliver
+          packages=("PyMO-Legacy-Converter-$tag-Windows-x64.zip" "PyMO-Legacy-Converter-$tag-macOS-arm64.zip" "PyMO-Legacy-Converter-$tag-Linux-x64.tar.gz")
+          sha256sum "${packages[@]}" > SHA256SUMS.txt
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+            test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "PyMO Legacy Converter $tag" --notes-file "../releases/$tag.md"
+          fi
+          gh release upload "$tag" "${packages[@]}" SHA256SUMS.txt --clobber
+          gh release edit "$tag" --draft=false --latest

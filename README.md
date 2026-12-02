@@ -1,10 +1,10 @@
 # PyMO Legacy Converter
 
-0.1 开发版。将旧版 MO1、MO2 剧本转换成 CPyMO 可以读取的标准 PyMO 剧本。支持选择游戏目录或单游戏 ZIP，检查后输出独立补丁。
+v0.1.0。将旧版 MO1、MO2 剧本转换成 CPyMO 可以读取的标准 PyMO 剧本。支持选择游戏目录或单游戏 ZIP，检查后输出独立补丁。
 
 ## 使用
 
-macOS Apple 芯片版解压后双击 **PyMO Legacy Converter.app**。Windows 源码版需安装带 Tk 的 Python 3.9 或以上，双击 **PyMO Legacy Converter.pyw**。Windows 测试包可双击 .pyzw，Linux 测试包用 python3 执行 .pyz，两者都需要 Python 3.9 以上和 Tk。传统加密 ZIP 可在窗口提示时输入资料站提供的解压密码，命令行可加 `--ask-password`。
+从 [Releases](https://github.com/Blueteemo/PyMO-Legacy-Converter/releases) 下载对应平台的独立包。Windows x64 解压后运行 .exe，macOS Apple 芯片打开 .app，Linux x64 解包后运行同名程序。三个包均自带 Python 和 Tk。传统加密 ZIP 可在窗口提示时输入资料站提供的解压密码，命令行可加 `--ask-password`。
 
 1. 点「选文件夹」或「选 ZIP」，选择旧版游戏。
 2. 确认「保存位置」。默认保存在来源旁边，也可以选择其他目录。
@@ -24,7 +24,7 @@ python3 -m unittest -v
 
 ## 当前验证
 
-自制用例覆盖两种脚本类型、等待、日期与选择变量、条件、立绘组、选项行、说话者、标题索引、特殊注释和错误定位。文件测试覆盖目录与带外层目录的 ZIP、原样保留辅助表、目标检查、原包保护。Mac 上使用 CPyMO 0.4.24 测试包内的引擎，以无显示模式分别启动转换后的 MO1 和 MO2 自制样本。两次运行均到达条件成立分支内的禁用视频标记，期间未记录资源或脚本错误。此项覆盖启动至标记处。Windows 桌面入口和掌机实机尚待验证。
+自制用例覆盖两种脚本类型、等待、日期与选择变量、条件、立绘组、选项行、说话者、标题索引、特殊注释和错误定位。文件测试覆盖目录与带外层目录的 ZIP、原样保留辅助表、目标检查、原包保护。Mac 上使用 CPyMO 0.4.24 测试包内的引擎，以无显示模式分别启动转换后的 MO1 和 MO2 自制样本。两次运行均到达条件成立分支内的禁用视频标记，期间未记录资源或脚本错误。此项覆盖启动至标记处。三端桌面包还需在各自的构建系统上通过图形转换测试才会发布。掌机实机另行验证。
 
 ## 原包检查
 
@@ -40,7 +40,7 @@ python3 -m unittest -v
 
 ## 桌面构建
 
-手动运行仓库的 Build desktop test packages 工作流，会在 macOS ARM64、Windows x64、Linux x64 分别运行单元测试、构建 PyInstaller 程序并运行图形界面转换测试。构建结果保存在同一次运行的 Artifacts，便于逐包验收后一起发布。
+桌面工作流在 Windows、macOS 和 Linux 上构建独立包。每个归档均须重新解包并使用其中的程序导出示例补丁，全部通过后统一发布。
 
 ## 已查明的历史差异
 
