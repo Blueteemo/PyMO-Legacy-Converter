@@ -1,0 +1,46 @@
+name: Build desktop test packages
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            name: Windows-x64
+          - os: macos-15
+            name: macOS-arm64
+          - os: ubuntu-22.04
+            name: Linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python -m pip install pyinstaller==6.16.0
+      - run: python -m PyInstaller --clean --noconfirm --windowed --onedir --name PyMO-Legacy-Converter desktop.py
+      - name: Exercise the graphical worker
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a python test_desktop_gui.py
+          else
+            python test_desktop_gui.py
+          fi
+      - name: Archive application
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS) ditto -c -k --keepParent "dist/PyMO-Legacy-Converter.app" "${{ matrix.name }}.zip" ;;
+            Linux) tar -C dist -czf "${{ matrix.name }}.tar.gz" PyMO-Legacy-Converter ;;
+            Windows) python -m zipfile -c "${{ matrix.name }}.zip" dist/PyMO-Legacy-Converter ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PyMO-Legacy-Converter-${{ matrix.name }}
+          path: ${{ matrix.name }}.*
+          if-no-files-found: error

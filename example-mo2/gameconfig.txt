@@ -1,0 +1,10 @@
+gametitle,PyMO Legacy Converter Demo
+platform,s60v3
+engineversion,1.0
+scripttype,mo2
+imagesize,320,240
+startscript,START
+fontsize,16
+font,-1
+playvideo,0
+bgformat,.png

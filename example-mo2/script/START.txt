@@ -1,0 +1,14 @@
+#RSET F8,12
+#RSET F9,2
+#WAIT 70
+#if F9=2,goto READY
+#goto FINISH
+#label READY
+#MOV_PLY TEST_MARKER
+铃「听见了吗？\yf」
+#SELECT 2,HINT_NONE
+再听一次
+结束
+#if F11=0,goto READY
+#label FINISH
+测试结束。
